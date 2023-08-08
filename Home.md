@@ -26,11 +26,31 @@ class { 'opensearch_dashboards':
 }
 ```
 
+### Change the admin password
+
+> **Warning**
+> 
+> * You should rather change all passwords, not just the admin one :wink: 
+> * This change only has effect on bootstrap of OpenSearch, once OpenSearch has started a first time, changing passwords will be no-op.
+
+```puppet
+class { 'opensearch':
+  security_internal_users => {
+    admin => {
+      # To generate a password hash, run:
+      # OPENSEARCH_JAVA_HOME=/usr/share/opensearch/jdk  /usr/share/opensearch/plugins/opensearch-security/tools/hash.sh
+      hash => '$2y$12$R4uAHHD75XGzoLHQYZgnYO1wAJ8XPCVAzgfpiD18tMiMasMEJrwcO',
+    },
+  }
+}
+```
+
 ### Setup a multi-node cluster
 
 Setup the example cluster form the [Creating a cluster](https://opensearch.org/docs/latest/tuning-your-cluster/index/) page of the OpenSearch documentation. This setup require you to provide certificates and keys for each node.  This example assume they are provided by an `osdata` module as file resources.  You can refer to the [Generating self-signed certificates](https://opensearch.org/docs/latest/security/configuration/generate-certificates/) page to generate these files.
 
 > **Note**
+>
 > This can be cleaned a bit, I (@smortex) dump this here in order to have this at hand as a starter, but feel free to edit this page to improve this :wink: !
 
 ```puppet
@@ -77,6 +97,7 @@ class os {
   }
 
   $config = {
+    'cluster.name'                                                   => 'opensearch-cluster',
     'plugins.security.ssl.transport.pemcert_filepath'                => "${facts['networking']['hostname']}.pem",
     'plugins.security.ssl.transport.pemkey_filepath'                 => "${facts['networking']['hostname']}-key.pem",
     'plugins.security.ssl.transport.pemtrustedcas_filepath'          => 'root-ca.pem',
@@ -112,7 +133,6 @@ node 'cluster-manager' {
 
   class { 'opensearch':
     settings => {
-      'cluster.name'                          => 'opensearch-cluster',
       'cluster.initial_cluster_manager_nodes' => 'opensearch-cluster-manager',
       'network.host'                          => '10.20.1.2',
       'node.name'                             => 'opensearch-cluster-manager',
@@ -133,7 +153,6 @@ node 'd1' {
 
   class { 'opensearch':
     settings => {
-      'cluster.name'         => 'opensearch-cluster',
       'network.host'         => '10.20.1.3',
       'node.name'            => 'opensearch-d1',
       'node.roles'           => [
@@ -154,7 +173,6 @@ node 'd2' {
 
   class { 'opensearch':
     settings => {
-      'cluster.name'         => 'opensearch-cluster',
       'network.host'         => '10.20.1.4',
       'node.name'            => 'opensearch-d2',
       'node.roles'           => [
@@ -175,7 +193,6 @@ node 'c1' {
 
   class { 'opensearch':
     settings => {
-      'cluster.name'         => 'opensearch-cluster',
       'network.host'         => '10.20.1.5',
       'node.name'            => 'opensearch-c1',
       'node.roles'           => [
